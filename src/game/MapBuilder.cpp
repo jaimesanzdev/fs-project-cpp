@@ -93,7 +93,7 @@ Map MapBuilder::BuildOverworld() {
         npc.originY      = 12;
         npc.facing       = Direction::Left;
         npc.solid        = true;
-        npc.pages        = {"I GUARD THIS HOUSE.", "ONE DAY THIS WILL BE A REAL QUEST."};
+        npc.pages        = {"I GUARD THIS HOUSE.", "ONE DAY THIS WILL BE A REAL QUEST.", "asdkasmASMkcoeit ASKDALSDKJSA IEIRIEWRFJOUASD JDKSLFAS DFISFOAÑSÑDFIKA SFFA"};
         npc.behavior     = NpcBehavior::Patrol;
         npc.patrolRoute  = {
             {27,12},{26,12},{25,12},
@@ -103,6 +103,128 @@ Map MapBuilder::BuildOverworld() {
         npc.InitRuntime(kTileSize);
         map.Npcs().push_back(npc);
     }
+
+    // Enemy NPC
+    {
+        Npc npc;
+        npc.originX      = 20;
+        npc.originY      = 10;
+        npc.facing       = Direction::Down;
+        npc.solid        = true;
+        npc.behavior     = NpcBehavior::Random;
+        npc.area.type    = NpcAreaType::Radius;
+        npc.area.radius  = 2;
+        npc.idleDuration = 1.5f;
+
+        npc.scriptFactory = [](FlagRegistry& flags) -> EventScript {
+            EventScript script;
+            script.Add<FacePlayerAction>(Direction::Down);
+            script.Add<WaitAction>(0.2f);
+            script.Add<DialogAction>(std::vector<std::string>{
+                "A WILD SLIME APPEARS!"
+            });
+            script.Add<FadeOutAction>(0.4f);
+            script.Add<StartBattleAction>("SLIME");
+            script.Add<FadeInAction>(0.4f);
+            script.Add<DialogAction>(std::vector<std::string>{
+                "YOU ESCAPED!"
+            });
+            return script;
+        };
+
+        npc.InitRuntime(kTileSize);
+        map.Npcs().push_back(npc);
+    }
+
+// Step trigger 1
+map.StepTriggers().push_back({
+    10, 8,
+    [](FlagRegistry& flags) -> EventScript {
+        if (flags.Get("first_trigger_done")) return EventScript{};
+
+        EventScript script;
+        script.Add<CallbackAction>([](FlagRegistry& f) {
+            f.Set("first_trigger_done", true);
+        });
+        script.Add<DialogAction>(std::vector<std::string>{
+            "YOU STEPPED ON A TRIGGER!",
+            "THIS IS YOUR FIRST EVENT."
+        });
+        script.Add<WaitAction>(0.5f);
+        script.Add<DialogAction>(std::vector<std::string>{
+            "EVENTS CAN CHAIN ACTIONS."
+        });
+        return script;
+    }
+});
+
+// Step trigger 2
+map.StepTriggers().push_back({
+    12, 10,
+    [](FlagRegistry& flags) -> EventScript {
+        if (flags.Get("npc_face_done")) return EventScript{};
+
+        EventScript script;
+        script.Add<CallbackAction>([](FlagRegistry& f) {
+            f.Set("npc_face_done", true);
+        });
+        script.Add<FaceNpcAction>(0, Direction::Down);
+        script.Add<WaitAction>(1.0f);
+        script.Add<DialogAction>(std::vector<std::string>{
+            "HEY! YOU STEPPED ON MY TILE.",
+            "I AM NOW FACING DOWN."
+        });
+        return script;
+    }
+});
+
+// Flag trigger
+map.StepTriggers().push_back({
+    3, 8,
+    [](FlagRegistry& flags) -> EventScript {
+        // Only fires once.
+        if (flags.Get("intro_done")) return EventScript{};
+
+        EventScript script;
+        script.Add<CallbackAction>([](FlagRegistry& f) {
+            f.Set("intro_done", true);
+        });
+        script.Add<FaceNpcAction>(0, Direction::Down);
+        script.Add<WaitAction>(0.3f);
+        script.Add<DialogAction>(std::vector<std::string>{
+            "HEY! YOU STEPPED ON MY TILE.",
+            "THIS ONLY HAPPENS ONCE."
+        });
+        return script;
+    }
+});
+
+map.StepTriggers().push_back({
+    8, 8,
+    [](FlagRegistry& flags) -> EventScript {
+        if (flags.Get("cutscene_done")) return EventScript{};
+
+        EventScript script;
+        script.Add<CallbackAction>([](FlagRegistry& f) {
+            f.Set("cutscene_done", true);
+        });
+        script.Add<FadeOutAction>(1.0f);
+        script.Add<FacePlayerAction>(Direction::Down);
+        script.Add<FadeInAction>(1.0f);
+        script.Add<WaitAction>(0.2f);
+        script.Add<FaceNpcAction>(0, Direction::Right);
+        script.Add<MoveNpcAction>(0, 14, 14);
+        script.Add<DialogAction>(std::vector<std::string>{
+            "I WALKED OVER TO YOU.",
+            "EVENTS ARE WORKING!"
+        });
+        script.Add<MovePlayerAction>(10, 8);
+        script.Add<DialogAction>(std::vector<std::string>{
+            "AND THE PLAYER MOVED TOO."
+        });
+        return script;
+    }
+});
 
     return map;
 }

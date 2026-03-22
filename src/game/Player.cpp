@@ -32,6 +32,7 @@ void Player::SetStartPosition(int tileX, int tileY, int tileSize, Direction faci
     moving_     = false;
     animFrame_  = 0;
     stepParity_ = 0;
+    bumpTimer_  = 0.0f;
 }
 
 bool Player::IsRunPressed(const InputState& input) const {
@@ -52,16 +53,16 @@ bool Player::TryGetMoveDirection(const InputState& input, Direction& outDir) con
     return false;
 }
 
-void Player::TryStartMove(const InputState& input, float walkSpeed, float runSpeed,
+bool Player::TryStartMove(const InputState& input, float walkSpeed, float runSpeed,
                            int tileSize, const SolidQuery& isSolid) {
-    if (moving_) {
-        return;
-    }
+    if (moving_) return false;
 
     Direction dir;
     if (!TryGetMoveDirection(input, dir)) {
-        animFrame_ = 0;
-        return;
+        if (bumpTimer_ <= 0.0f) {
+            animFrame_ = 0;
+        }
+        return false;
     }
 
     facing_ = dir;
@@ -80,9 +81,15 @@ void Player::TryStartMove(const InputState& input, float walkSpeed, float runSpe
     const int nextY = tileY_ + dy;
 
     if (isSolid(nextX, nextY)) {
-        animFrame_ = 0;
-        return;
+        if (bumpTimer_ <= 0.0f) {
+            stepParity_ = 1 - stepParity_;
+            animFrame_  = stepParity_ == 0 ? 1 : 2;
+            bumpTimer_  = static_cast<float>(tileSize) / walkSpeed;
+        }
+        return false;
     }
+
+    bumpTimer_ = 0.0f;
 
     const float speed = IsRunPressed(input) ? runSpeed : walkSpeed;
     moving_           = true;
@@ -97,15 +104,14 @@ void Player::TryStartMove(const InputState& input, float walkSpeed, float runSpe
     targetWorldX_ = static_cast<float>(nextX * tileSize);
     targetWorldY_ = static_cast<float>(nextY * tileSize);
 
-    // Advance walk cycle at the start of each step.
     stepParity_ = 1 - stepParity_;
     animFrame_  = stepParity_ == 0 ? 1 : 2;
+
+    return true;
 }
 
 void Player::UpdateMove(float dt) {
-    if (!moving_) {
-        return;
-    }
+    if (!moving_) return;
 
     moveTimer_ += dt;
     float t = moveDuration_ > 0.0f ? (moveTimer_ / moveDuration_) : 1.0f;
@@ -123,6 +129,18 @@ void Player::UpdateMove(float dt) {
     }
 }
 
+void Player::UpdateIdle(float dt) {
+    if (moving_) return;
+
+    if (bumpTimer_ > 0.0f) {
+        bumpTimer_ -= dt;
+        if (bumpTimer_ <= 0.0f) {
+            bumpTimer_ = 0.0f;
+            animFrame_ = 0;
+        }
+    }
+}
+
 void Player::GetFacingDelta(int& dx, int& dy) const {
     dx = 0;
     dy = 0;
@@ -133,4 +151,20 @@ void Player::GetFacingDelta(int& dx, int& dy) const {
         case Direction::Up:    dy = -1; break;
         case Direction::Down:  dy =  1; break;
     }
+}
+
+void Player::ForceStartMove(int targetTileX, int targetTileY, float speed, int tileSize) {
+    targetTileX_  = targetTileX;
+    targetTileY_  = targetTileY;
+    targetWorldX_ = static_cast<float>(targetTileX * tileSize);
+    targetWorldY_ = static_cast<float>(targetTileY * tileSize);
+    startWorldX_  = worldX_;
+    startWorldY_  = worldY_;
+    moving_       = true;
+    moveTimer_    = 0.0f;
+    moveDuration_ = static_cast<float>(tileSize) / speed;
+    bumpTimer_    = 0.0f;
+
+    stepParity_ = 1 - stepParity_;
+    animFrame_  = stepParity_ == 0 ? 1 : 2;
 }

@@ -9,21 +9,30 @@ public:
 
     Player();
 
-    void TryStartMove(const InputState& input, float walkSpeed, float runSpeed,
+    // Returns true if movement started, false if blocked.
+    bool TryStartMove(const InputState& input, float walkSpeed, float runSpeed,
                       int tileSize, const SolidQuery& isSolid);
+
     void UpdateMove(float dt);
+
+    // Updates bump animation timer when idle.
+    void UpdateIdle(float dt);
+
     void GetFacingDelta(int& dx, int& dy) const;
-
-    int       AnimFrame() const { return animFrame_; }
-    int       TileX()     const { return tileX_; }
-    int       TileY()     const { return tileY_; }
-    float     WorldX()    const { return worldX_; }
-    float     WorldY()    const { return worldY_; }
-    bool      IsMoving()  const { return moving_; }
-    Direction Facing()    const { return facing_; }
-
+    void SetFacing(Direction dir) { facing_ = dir; }
+    void ForceStartMove(int targetTileX, int targetTileY, float speed, int tileSize);
     void SetStartPosition(int tileX, int tileY, int tileSize,
                           Direction facing = Direction::Down);
+
+    int       AnimFrame()    const { return animFrame_; }
+    int       TileX()        const { return tileX_; }
+    int       TileY()        const { return tileY_; }
+    int       TargetTileX()  const { return targetTileX_; }
+    int       TargetTileY()  const { return targetTileY_; }
+    float     WorldX()       const { return worldX_; }
+    float     WorldY()       const { return worldY_; }
+    bool      IsMoving()     const { return moving_; }
+    Direction Facing()       const { return facing_; }
 
 private:
     bool IsRunPressed(const InputState& input) const;
@@ -49,6 +58,9 @@ private:
     float moveTimer_    = 0.0f;
     float moveDuration_ = 0.0f;
 
-    int animFrame_  = 0;
-    int stepParity_ = 0;
+    int   animFrame_  = 0;
+    int   stepParity_ = 0;
+
+    // Bump animation: plays walk frame briefly when hitting a solid
+    float bumpTimer_ = 0.0f;
 };

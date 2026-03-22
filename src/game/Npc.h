@@ -3,6 +3,9 @@
 #include <string>
 #include <functional>
 #include "Direction.h"
+#include "FlagRegistry.h"
+
+class EventScript;
 
 enum class NpcBehavior {
     Idle,
@@ -23,14 +26,17 @@ struct NpcArea {
 };
 
 struct Npc {
-    using SolidQuery = std::function<bool(int tx, int ty)>;
+    using SolidQuery    = std::function<bool(int tx, int ty)>;
+    using ScriptFactory = std::function<EventScript(FlagRegistry&)>;
 
     // --- Static data ---
     int originX = 0;
     int originY = 0;
     Direction facing     = Direction::Down;
     bool      solid      = true;
+
     std::vector<std::string> pages;
+    ScriptFactory scriptFactory;
 
     NpcBehavior behavior     = NpcBehavior::Idle;
     NpcArea     area{};
@@ -65,12 +71,29 @@ struct Npc {
     int animFrame  = 0;
     int stepParity = 0;
 
+    bool isEnemy = false;
+
+    // Initializes runtime state from static data.
     void InitRuntime(int tileSize);
-    void Update(float dt, int tileSize, const SolidQuery& isSolid);
+
+    // Updates only the movement interpolation. Called every frame when moving.
+    void UpdateMoveOnly(float dt, int tileSize);
+
+    // Updates the idle timer. Called every frame when not moving.
+    void UpdateIdle(float dt);
+
+    // Returns true if the NPC is ready to attempt a move this frame.
+    bool ReadyToMove() const;
+
+    // Attempts to move according to behavior. Uses solid query to check.
+    void TryMove(int tileSize, const SolidQuery& isSolid);
+
+    // Cancels current movement and snaps back to current tile.
+    void CancelMove(int tileSize);
 
 private:
     void StartMove(int toTileX, int toTileY, int tileSize);
     bool CanMoveTo(int tx, int ty) const;
-    void UpdatePatrol(int tileSize, const SolidQuery& isSolid);
-    void UpdateRandom(int tileSize, const SolidQuery& isSolid);
+    void TryMovePatrol(int tileSize, const SolidQuery& isSolid);
+    void TryMoveRandom(int tileSize, const SolidQuery& isSolid);
 };

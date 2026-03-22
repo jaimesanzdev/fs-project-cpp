@@ -13,6 +13,10 @@ add_executable(fs-project
   src/game/MapBuilder.cpp
   src/game/Player.cpp
   src/game/Npc.cpp
+  src/game/EventSystem.cpp
+  src/game/EventAction.cpp
+  src/game/FlagRegistry.cpp
+  src/game/BattleState.cpp
   src/platform/SdlPlatform.cpp
   src/render/SdlRenderer2D.cpp
   src/ui/BitmapFont.cpp

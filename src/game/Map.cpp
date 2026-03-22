@@ -29,6 +29,9 @@ const std::vector<Interaction>& Map::Interactions() const { return interactions_
 std::vector<Npc>& Map::Npcs()             { return npcs_; }
 const std::vector<Npc>& Map::Npcs() const { return npcs_; }
 
+std::vector<StepTrigger>& Map::StepTriggers()             { return stepTriggers_; }
+const std::vector<StepTrigger>& Map::StepTriggers() const { return stepTriggers_; }
+
 bool Map::InBounds(int tx, int ty) const {
     return tx >= 0 && ty >= 0 && tx < width_ && ty < height_;
 }
@@ -82,6 +85,15 @@ const Npc* Map::FindNpcAt(int tx, int ty) const {
     for (const Npc& npc : npcs_) {
         if (npc.tileX == tx && npc.tileY == ty) {
             return &npc;
+        }
+    }
+    return nullptr;
+}
+
+const StepTrigger* Map::FindStepTriggerAt(int tx, int ty) const {
+    for (const StepTrigger& trigger : stepTriggers_) {
+        if (trigger.x == tx && trigger.y == ty) {
+            return &trigger;
         }
     }
     return nullptr;

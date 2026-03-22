@@ -1,8 +1,11 @@
 #pragma once
 #include <vector>
 #include <string>
+#include <functional>
 #include "Direction.h"
 #include "Npc.h"
+#include "FlagRegistry.h"
+#include "EventScript.h"
 
 enum class TileType : unsigned char {
     Grass = 0,
@@ -27,7 +30,18 @@ struct Warp {
 struct Interaction {
     int x = 0;
     int y = 0;
+
+    // Simple dialog (used when scriptFactory is not set)
     std::vector<std::string> pages;
+
+    // Event script (optional, takes priority over pages)
+    std::function<EventScript(FlagRegistry&)> scriptFactory;
+};
+
+struct StepTrigger {
+    int x = 0;
+    int y = 0;
+    std::function<EventScript(FlagRegistry&)> scriptFactory;
 };
 
 class Map {
@@ -54,6 +68,9 @@ public:
     std::vector<Npc>&       Npcs();
     const std::vector<Npc>& Npcs() const;
 
+    std::vector<StepTrigger>&       StepTriggers();
+    const std::vector<StepTrigger>& StepTriggers() const;
+
     bool     InBounds(int tx, int ty) const;
     int      Index(int tx, int ty)    const;
     TileType GetTile(int tx, int ty)  const;
@@ -64,6 +81,7 @@ public:
     const Warp*        FindWarpAt(int tx, int ty)        const;
     const Interaction* FindInteractionAt(int tx, int ty) const;
     const Npc*         FindNpcAt(int tx, int ty)         const;
+    const StepTrigger* FindStepTriggerAt(int tx, int ty) const;
 
 private:
     int id_     = 0;
@@ -74,4 +92,5 @@ private:
     std::vector<Warp>        warps_;
     std::vector<Interaction> interactions_;
     std::vector<Npc>         npcs_;
+    std::vector<StepTrigger> stepTriggers_;
 };

@@ -69,6 +69,7 @@ int main() {
         app.Render(renderer);
 
         // HUD de debug (botones A/B/X/Y dibujados en coords virtuales)
+        /*
         auto draw_button = [&](int x, int y, Action a, Color on, Color off) {
             const bool down = input.a[(int)a].down;
             renderer.FillRect(x, y, 22, 22, down ? on : off);
@@ -77,11 +78,12 @@ int main() {
         draw_button(40, 12, Action::B, {255, 0, 0, 255}, {80, 0, 0, 255});
         draw_button(68, 12, Action::X, {0, 128, 255, 255}, {0, 40, 80, 255});
         draw_button(96, 12, Action::Y, {255, 255, 0, 255}, {80, 80, 0, 255});
-
+        */
+        
         // Pasamos a window space sin presentar aún
         renderer.EndFrameNoPresent();
 
-        renderer.DebugDrawViewportOverlay();
+        //renderer.DebugDrawViewportOverlay();
 
         // Dibujar overlay (si está habilitado)
         if (vpad.Enabled()) {

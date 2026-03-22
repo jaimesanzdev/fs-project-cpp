@@ -1,4 +1,3 @@
-// Npc.cpp — versión limpia completa
 #include "Npc.h"
 #include <algorithm>
 #include <cstdlib>
@@ -39,6 +38,66 @@ void Npc::InitRuntime(int tileSize) {
     stepParity   = 0;
 }
 
+void Npc::UpdateMoveOnly(float dt, int tileSize) {
+    if (!moving) return;
+
+    moveTimer += dt;
+    float t = moveDuration > 0.0f ? (moveTimer / moveDuration) : 1.0f;
+    t = Clamp(t, 0.0f, 1.0f);
+
+    worldX = Lerp(startWorldX, targetWorldX, t);
+    worldY = Lerp(startWorldY, targetWorldY, t);
+
+    if (t >= 1.0f) {
+        moving    = false;
+        tileX     = targetTileX;
+        tileY     = targetTileY;
+        worldX    = targetWorldX;
+        worldY    = targetWorldY;
+        animFrame = 0;
+    }
+}
+
+void Npc::UpdateIdle(float dt) {
+    if (!moving) {
+        idleTimer += dt;
+    }
+}
+
+bool Npc::ReadyToMove() const {
+    return !moving
+        && behavior != NpcBehavior::Idle
+        && idleTimer >= idleDuration;
+}
+
+void Npc::TryMove(int tileSize, const SolidQuery& isSolid) {
+    if (behavior == NpcBehavior::Patrol) {
+        TryMovePatrol(tileSize, isSolid);
+    } else if (behavior == NpcBehavior::Random) {
+        TryMoveRandom(tileSize, isSolid);
+    }
+}
+
+void Npc::CancelMove(int tileSize) {
+    if (!moving) return;
+
+    moving       = false;
+    moveTimer    = 0.0f;
+    moveDuration = 0.0f;
+    animFrame    = 0;
+    idleTimer    = 0.0f;
+
+    worldX = static_cast<float>(tileX * tileSize);
+    worldY = static_cast<float>(tileY * tileSize);
+
+    targetTileX  = tileX;
+    targetTileY  = tileY;
+    targetWorldX = worldX;
+    targetWorldY = worldY;
+    startWorldX  = worldX;
+    startWorldY  = worldY;
+}
+
 void Npc::StartMove(int toTileX, int toTileY, int tileSize) {
     targetTileX  = toTileX;
     targetTileY  = toTileY;
@@ -73,55 +132,15 @@ bool Npc::CanMoveTo(int tx, int ty) const {
         }
         case NpcAreaType::Zone:
             for (const auto& t : area.tiles) {
-                if (t.first == tx && t.second == ty) {
-                    return true;
-                }
+                if (t.first == tx && t.second == ty) return true;
             }
             return false;
     }
     return false;
 }
 
-void Npc::Update(float dt, int tileSize, const SolidQuery& isSolid) {
-    if (behavior == NpcBehavior::Idle) {
-        return;
-    }
-
-    if (moving) {
-        moveTimer += dt;
-        float t = moveDuration > 0.0f ? (moveTimer / moveDuration) : 1.0f;
-        t = Clamp(t, 0.0f, 1.0f);
-
-        worldX = Lerp(startWorldX, targetWorldX, t);
-        worldY = Lerp(startWorldY, targetWorldY, t);
-
-        if (t >= 1.0f) {
-            moving = false;
-            tileX  = targetTileX;
-            tileY  = targetTileY;
-            worldX = targetWorldX;
-            worldY = targetWorldY;
-            animFrame = 0;
-        }
-        return;
-    }
-
-    idleTimer += dt;
-    if (idleTimer < idleDuration) {
-        return;
-    }
-
-    if (behavior == NpcBehavior::Patrol) {
-        UpdatePatrol(tileSize, isSolid);
-    } else if (behavior == NpcBehavior::Random) {
-        UpdateRandom(tileSize, isSolid);
-    }
-}
-
-void Npc::UpdatePatrol(int tileSize, const SolidQuery& isSolid) {
-    if (patrolRoute.empty()) {
-        return;
-    }
+void Npc::TryMovePatrol(int tileSize, const SolidQuery& isSolid) {
+    if (patrolRoute.empty()) return;
 
     patrolIndex += patrolDir;
 
@@ -136,14 +155,16 @@ void Npc::UpdatePatrol(int tileSize, const SolidQuery& isSolid) {
     const int tx = patrolRoute[patrolIndex].first;
     const int ty = patrolRoute[patrolIndex].second;
 
-    if (!isSolid(tx, ty) || (tx == tileX && ty == tileY)) {
+    if (!isSolid(tx, ty)) {
         StartMove(tx, ty, tileSize);
     } else {
+        // Path blocked: revert patrol index and wait
+        patrolIndex -= patrolDir;
         idleTimer = 0.0f;
     }
 }
 
-void Npc::UpdateRandom(int tileSize, const SolidQuery& isSolid) {
+void Npc::TryMoveRandom(int tileSize, const SolidQuery& isSolid) {
     const int dirs[4][2] = {{-1,0},{1,0},{0,-1},{0,1}};
     int candidates[4][2];
     int candidateCount = 0;

@@ -4,16 +4,14 @@
 
 SdlRenderer2D::SdlRenderer2D(SDL_Renderer* r, int vw, int vh)
 : r_(r), vw_(vw), vh_(vh) {
-    // Crear textura render-target a resolución interna
+    SDL_SetRenderVSync(r_, 1);  // <- añade esta línea
+
     target_ = SDL_CreateTexture(
         r_, SDL_PIXELFORMAT_RGBA8888,
         SDL_TEXTUREACCESS_TARGET, vw_, vh_
     );
 
-    // Nearest para pixel art (nítido al escalar)
     SDL_SetTextureScaleMode(target_, SDL_SCALEMODE_NEAREST);
-
-    // Tamaño inicial de ventana (si falla, quedará 0,0 y recalcularemos al primer resize)
     SDL_GetCurrentRenderOutputSize(r_, &winW_, &winH_);
     RecomputeDestinationRect(winW_, winH_);
 }
@@ -72,7 +70,14 @@ void SdlRenderer2D::BeginFrame(Color clear) {
 void SdlRenderer2D::FillRect(int x, int y, int w, int h, Color c) {
     SDL_FRect rect{ (float)x, (float)y, (float)w, (float)h };
     SDL_SetRenderDrawColor(r_, c.r, c.g, c.b, c.a);
-    SDL_RenderFillRect(r_, &rect);
+
+    if (c.a < 255) {
+        SDL_SetRenderDrawBlendMode(r_, SDL_BLENDMODE_BLEND);
+        SDL_RenderFillRect(r_, &rect);
+        SDL_SetRenderDrawBlendMode(r_, SDL_BLENDMODE_NONE);
+    } else {
+        SDL_RenderFillRect(r_, &rect);
+    }
 }
 
 // NUEVO: termina el frame del juego pero NO hace Present.
